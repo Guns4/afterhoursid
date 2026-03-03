@@ -1,0 +1,6 @@
+{
+  "css.customData": [".vscode/tailwindcss.json"],
+  "tailwindCSS.experimental.classRegex": [
+    ["\\btindwind\\s*=\\s*[\"'`]([^\"'`]+)[\"'`]", "[\"'`]([^\"'`]+)[\"'`]"]
+  ]
+}

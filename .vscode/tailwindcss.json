@@ -1,0 +1,40 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@theme",
+      "description": "Define custom theme values for Tailwind CSS v4",
+      "references": [
+        "https://tailwindcss.com/docs/theme"
+      ]
+    },
+    {
+      "name": "@import",
+      "description": "Import CSS files and Tailwind CSS",
+      "references": [
+        "https://tailwindcss.com/docs/import"
+      ]
+    },
+    {
+      "name": "@layer",
+      "description": "Add styles to a specific Tailwind layer",
+      "references": [
+        "https://tailwindcss.com/docs/layers"
+      ]
+    },
+    {
+      "name": "@apply",
+      "description": "Apply Tailwind utility classes to custom CSS",
+      "references": [
+        "https://tailwindcss.com/docs/functions-and-directives#apply"
+      ]
+    },
+    {
+      "name": "@keyframes",
+      "description": "Define custom keyframe animations",
+      "references": [
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes"
+      ]
+    }
+  ]
+}
