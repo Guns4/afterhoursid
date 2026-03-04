@@ -118,6 +118,17 @@ model User {
   subscriptions Subscription[]
   transactions  Transaction[]
   liveComments  LiveComment[]
+  venueReviews  VenueReview[]
+  ownedVenues   Venue[]       // Venues owned by this user (if role=OWNER)
+  bookings      Booking[]     // User's bookings
+  userLevel     UserLevel?
+  xpHistory     XPHistory[]
+  userBadges    UserBadge[]
+  userMissions  UserMission[]  // User's daily mission progress
+  
+  // Referral relations (with explicit names to avoid ambiguity)
+  referralsMade    Referral[] @relation("ReferralsMade")     // Users this user has referred
+  referralReceived Referral?  @relation("ReferralsReceived") // The referral if this user was invited
   
   // Database indexes for search performance
   @@index([username])
@@ -204,6 +215,220 @@ model LeadClick {
   @@index([userId])
 }
 
+// =====================================================
+// GAMIFICATION & LOYALTY SYSTEM
+// =====================================================
+
+// XP Event Types
+enum XPEventType {
+  CHECK_IN         // User checks in at venue
+  REVIEW_VERIFIED  // User writes verified review
+  BOOKING          // User makes a booking
+  TRANSACTION      // High value transaction
+  REFERRAL         // User refers a friend
+  FIRST_VISIT      // First time at venue
+  STREAK           // Consecutive visits
+  BADGE_EARNED     // Achievement unlocked
+}
+
+// User Level & XP
+model UserLevel {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Level progression
+  level         Int      @default(1)        // 1-50
+  currentXP     Int      @default(0)        // Current XP this level
+  totalXP       Int      @default(0)        // Total lifetime XP
+  
+  // Stats
+  checkInCount  Int      @default(0)
+  reviewCount   Int      @default(0)
+  bookingCount  Int      @default(0)
+  totalSpent    Float    @default(0)        // Total transaction value
+  
+  // Streaks
+  currentStreak Int      @default(0)        // Consecutive days
+  longestStreak Int      @default(0)
+  lastActiveAt DateTime?
+  
+  // Badges (JSON array of badge IDs)
+  badges        String[] @default([])
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([level])
+  @@index([totalXP])
+}
+
+// XP History Log
+model XPHistory {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  eventType     XPEventType
+  xpAmount      Int
+  
+  // Context
+  venueId       String?
+  venue         Venue?      @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  bookingId     String?
+  reviewId      String?
+  badgeId       String?
+  
+  // Metadata
+  description   String?
+  multiplier    Float       @default(1.0)  // For bonus events
+  
+  createdAt     DateTime    @default(now())
+  
+  @@index([userId])
+  @@index([eventType])
+  @@index([createdAt])
+  @@index([venueId])
+}
+
+// Badge/Achievement Definitions
+model Badge {
+  id            String   @id @default(cuid())
+  code          String   @unique          // e.g., "PARTY_ANIMAL", "ELITE_REVIEWER"
+  name          String
+  description   String
+  icon          String   // Emoji or icon name
+  
+  // Requirements
+  requirementType String  // CHECK_IN, REVIEW, SPEND, STREAK
+  requirementValue Int   // Required count/value
+  
+  // Rewards
+  xpReward      Int      @default(0)
+  
+  // Rarity
+  rarity        String   @default("common") // common, rare, epic, legendary
+  
+  createdAt     DateTime @default(now())
+  
+  // Relations
+  userBadges    UserBadge[]
+  
+  @@index([code])
+  @@index([rarity])
+}
+
+// User Badge Ownership
+model UserBadge {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  badgeId       String
+  badge         Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  
+  earnedAt      DateTime @default(now())
+  
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@index([badgeId])
+}
+
+// =====================================================
+// DAILY MISSIONS SYSTEM
+// =====================================================
+
+enum MissionType {
+  CHECK_IN_COUNT      // Check in X times
+  VENUE_VISIT        // Visit specific venue/category
+  BOOKING_EARLY      // Book before specific time
+  REVIEW_WRITE       // Write a review
+  INVITE_FRIEND     // Refer a friend
+  SPEND_AMOUNT      // Spend X amount
+}
+
+model DailyMission {
+  id            String      @id @default(cuid())
+  
+  // Mission definition
+  code          String      @unique // e.g., "CHECK_IN_2_CLUBS"
+  title         String
+  description   String
+  
+  type          MissionType
+  targetValue   Int         // e.g., 2 for checking in 2 times
+  xpReward      Int
+  
+  // Timing
+  startDate     DateTime
+  endDate       DateTime
+  
+  // Targeting (optional)
+  category      String?     // Target specific venue category
+  city          String?     // Target specific city
+  minTime       String?     // e.g., "21:00" for early booking
+  
+  // Status
+  isActive      Boolean     @default(true)
+  
+  createdAt     DateTime    @default(now())
+  
+  // Relations
+  userMissions  UserMission[]
+  
+  @@index([startDate, endDate])
+  @@index([isActive])
+  @@index([type])
+}
+
+model UserMission {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  missionId     String
+  mission       DailyMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  
+  // Date for daily tracking (without time - date only)
+  date          DateTime    @db.Date
+  
+  progress      Int         @default(0)
+  isCompleted   Boolean     @default(false)
+  completedAt   DateTime?
+  
+  createdAt     DateTime    @default(now())
+  
+  @@unique([userId, missionId, date]) // One attempt per day per mission
+  @@index([userId])
+  @@index([missionId])
+}
+
+// Referral System
+model Referral {
+  id              String   @id @default(cuid())
+  referrerId      String   // User who invited
+  referrer        User     @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade)
+  
+  refereeId       String   @unique // User who was invited
+  referee         User     @relation("ReferralsReceived", fields: [refereeId], references: [id])
+  
+  referralCode    String   @unique // Unique code for referrer
+  
+  // Rewards
+  referrerXP      Int      @default(500)
+  refereeDiscount Int      @default(10) // % discount
+  
+  // Status
+  isRewarded      Boolean  @default(false)
+  rewardClaimedAt DateTime?
+  
+  createdAt       DateTime @default(now())
+  
+  @@index([referrerId])
+  @@index([refereeId])
+}
+
 // Transaction Model - Track all payment transactions
 enum TransactionStatus {
   PENDING
@@ -212,6 +437,7 @@ enum TransactionStatus {
   DENIED
   EXPIRED
   CANCELLED
+  CHECKED_IN  // For verified reviews
 }
 
 model Transaction {
@@ -237,10 +463,118 @@ model Transaction {
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   
+  // Relations
+  venueId       String?           // Venue that was booked (for review eligibility)
+  booking        Booking?
+  
   @@index([userId])
   @@index([status])
   @@index([createdAt])
   @@index([orderId])
+  @@index([venueId])
+}
+
+// Venue Model - For venue owners (enhanced with geospatial data)
+model Venue {
+  id          String   @id @default(cuid())
+  ownerId     String   // Reference to User who owns this venue
+  
+  // Basic Info
+  name        String
+  description String?  @db.Text
+  address     String?
+  
+  // Geospatial Data (PostGIS compatible)
+  latitude    Float?
+  longitude   Float?
+  location    Unsupported("geography(Point, 4326)")? // PostGIS geography column
+  
+  // Contact
+  phone       String?
+  whatsapp    String?
+  
+  // Media
+  coverImage  String?
+  gallery     String[] // Array of image URLs
+  
+  // Operating Hours
+  openingTime String?  // e.g., "18:00"
+  closingTime String?  // e.g., "03:00"
+  
+  // Status
+  isVerified  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  
+  // Rating (Denormalized for fast queries)
+  averageRating Float   @default(0)
+  reviewCount   Int     @default(0)
+  
+  // Tier & Category (for discovery & ads)
+  tier        String   @default("free") // free, silver, gold, platinum
+  category    String?  // club, lounge, bar, etc.
+  facilities  String[] // array of facility names
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  reviews     VenueReview[]
+  promos      Promo[]
+  adPackages  AdPackage[]
+  bookings    Booking[]
+  tableInventory TableInventory[]
+  xpHistories XPHistory[]  // XP earned at this venue
+  
+  // Owner relation (if this user is a venue owner)
+  owner       User?     @relation(fields: [ownerId], references: [id])
+  
+  @@index([ownerId])
+  @@index([latitude, longitude]) // For geospatial queries
+  @@index([isVerified])
+  @@index([tier])
+  @@index([category])
+}
+
+// Venue Review Model - Verified reviews only
+model VenueReview {
+  id          String   @id @default(cuid())
+  venueId     String
+  venue       Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Review Content
+  rating      Int      // 1-5 stars
+  comment     String?  @db.Text
+  photos      String[] // Photo URLs from Cloudinary
+  
+  // Verification (user must have completed transaction at this venue)
+  transactionId String? // Reference to the settlement transaction
+  isVerified    Boolean @default(false) // Verified by system
+  
+  // Receipt/Proof photo for Elite Reviewer
+  receiptPhoto  String?  // Cloudinary URL of receipt
+  isElite       Boolean @default(false) // Elite reviewer badge
+  
+  // Sentiment Analysis
+  sentimentEmoji String? // Auto-generated emoji based on rating
+  
+  // Moderation
+  isHidden    Boolean  @default(false)
+  reportedCount Int    @default(0)
+  
+  // Social Interaction
+  helpfulCount Int      @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([venueId, userId]) // One review per user per venue
+  @@index([venueId])
+  @@index([userId])
+  @@index([rating])
 }
 
 // Live Streaming Models
@@ -295,5 +629,479 @@ model LiveComment {
   // Indexes
   @@index([sessionId])
   @@index([userId])
+  @@index([createdAt])
+}
+
+// Promo Model - For advertising & promotions
+model Promo {
+  id          String   @id @default(cuid())
+  venueId    String
+  venue       Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  
+  // Promo Content
+  title       String
+  description String?  @db.Text
+  imageUrl    String?
+  discount    String?  // e.g., "20% OFF", "Free Drink"
+  promoCode   String?  // Optional promo code
+  
+  // Timing
+  startDate   DateTime
+  endDate     DateTime
+  
+  // Targeting
+  category    String?  // club, lounge, bar, etc.
+  city        String?  // Target specific city
+  
+  // Status
+  isActive    Boolean  @default(true)
+  badge       String?  // "Limited Time", "Member Only", "New"
+  
+  // Analytics
+  impressionCount Int    @default(0)
+  clickCount      Int    @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([venueId])
+  @@index([isActive])
+  @@index([startDate, endDate])
+  @@index([category])
+  @@index([city])
+}
+
+// Ad Package Model - For venue advertising packages
+model AdPackage {
+  id          String   @id @default(cuid())
+  venueId     String
+  venue       Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  
+  // Package Details
+  tier        String   // basic, silver, gold, platinum
+  name        String
+  description String?  @db.Text
+  price       Float    // Price in IDR
+  duration    Int      // Days
+  
+  // Features
+  features    String[] // List of features
+  
+  // Status
+  isActive    Boolean  @default(true)
+  
+  // Payment
+  orderId     String?  @unique
+  paymentStatus String @default("PENDING") // PENDING, PAID, EXPIRED
+  
+  // Timing
+  startDate   DateTime?
+  endDate     DateTime?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([venueId])
+  @@index([tier])
+  @@index([paymentStatus])
+}
+
+// =====================================================
+// BOOKING SYSTEM
+// =====================================================
+
+// Table Types
+enum TableType {
+  REGULAR
+  VIP
+  CABIN
+  BOOTH
+}
+
+// Booking Status
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+// Booking Model
+model Booking {
+  id            String        @id @default(cuid())
+  venueId       String        // Venue being booked
+  venue         Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  
+  userId        String?       // Guest user (nullable for walk-ins)
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  // Booking Details
+  tableNumber   String?       // e.g., "VIP-01", "Table 5"
+  tableType     TableType     @default(REGULAR)
+  guestCount    Int           @default(1)
+  
+  // Date & Time
+  bookingDate   DateTime      // Date of reservation
+  bookingTime   String        // Time slot (e.g., "21:00")
+  duration      Int           @default(3) // Hours
+  
+  // Guest Info (for non-members)
+  guestName     String?
+  guestPhone    String?
+  guestEmail    String?
+  
+  // Special Requests
+  notes         String?       @db.Text
+  
+  // Status
+  status        BookingStatus @default(PENDING)
+  
+  // Payment
+  totalPrice    Float?        // Total price in IDR
+  paymentStatus String?        // PENDING, PAID, REFUNDED
+  paymentId     String?        // Midtrans/Xendit order ID
+  
+  // Confirmation
+  confirmationCode String?     @unique // Unique code for check-in
+  
+  // Check-in
+  checkedInAt   DateTime?
+  checkedInBy   String?
+  
+  // Timestamps
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  
+  // Relations
+  transaction   Transaction?  @relation(fields: [transactionId], references: [id])
+  transactionId String? @unique
+  
+  // Indexes
+  @@index([venueId])
+  @@index([userId])
+  @@index([bookingDate])
+  @@index([status])
+  @@index([confirmationCode])
+  @@index([createdAt])
+}
+
+// Table Inventory - Track available tables per venue
+model TableInventory {
+  id            String    @id @default(cuid())
+  venueId       String
+  venue         Venue     @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  
+  tableNumber   String    // e.g., "VIP-01", "Table 1"
+  tableType     TableType @default(REGULAR)
+  capacity      Int       @default(4) // Max guests
+  
+  // Availability
+  isActive      Boolean   @default(true)
+  
+  // Pricing
+  basePrice     Float     @default(0) // Minimum spend
+  weekendPrice  Float?    // Higher price for weekends
+  
+  // Position (for floor plan)
+  positionX     Float?
+  positionY     Float?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([venueId, tableNumber])
+  @@index([venueId])
+  @@index([tableType])
+}
+
+// Notification Model
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_SETTLED
+  REVIEW_APPROVED
+  NEW_PROMO
+  REPLY_TO_REVIEW
+  SYSTEM
+  PROMO_EXPIRED
+  VENUE_LIVE
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String          // Recipient user
+  
+  // Notification Content
+  type        NotificationType
+  title       String
+  message     String          @db.Text
+  data        Json?           // Additional data (venueId, bookingId, etc.)
+  
+  // Status
+  isRead      Boolean         @default(false)
+  isArchived  Boolean         @default(false)
+  
+  // Reference
+  referenceId String?         // Related entity ID
+  referenceType String?       // "booking", "review", "promo", etc.
+  
+  createdAt   DateTime        @default(now())
+  readAt      DateTime?
+  archivedAt  DateTime?
+  
+  @@index([userId])
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+// User Favorite Venues
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  venueId   String
+  createdAt DateTime @default(now())
+  
+  @@unique([userId, venueId])
+  @@index([userId])
+  @@index([venueId])
+}
+
+// Analytics Log - Data Warehouse for all critical actions
+enum AnalyticsEventType {
+  // Booking Events
+  BOOKING_CREATED
+  BOOKING_SETTLED
+  BOOKING_FAILED
+  BOOKING_CANCELLED
+  
+  // Live Stream Events
+  LIVE_STREAM_STARTED
+  LIVE_STREAM_ENDED
+  LIVE_VIEWER_JOIN
+  LIVE_VIEWER_LEAVE
+  LIVE_LIKE
+  LIVE_COMMENT
+  
+  // Promo Events
+  PROMO_CREATED
+  PROMO_CLICKED
+  PROMO_VIEWED
+  PROMO_EXPIRED
+  
+  // Ad Events
+  AD_IMPRESSION
+  AD_CLICK
+  AD_CONVERSION
+  
+  // User Events
+  USER_REGISTER
+  USER_LOGIN
+  VENUE_FAVORITED
+  REVIEW_SUBMITTED
+  
+  // General
+  PAGE_VIEW
+}
+
+model AnalyticsLog {
+  id            String             @id @default(cuid())
+  eventType     AnalyticsEventType
+  
+  // User context
+  userId        String?
+  sessionId     String?
+  
+  // Entity references
+  venueId       String?
+  promoId       String?
+  adPackageId   String?
+  transactionId String?
+  postId        String?
+  
+  // Event data
+  data          Json?              // Additional event data
+  
+  // Location (optional for geo analytics)
+  country       String?
+  city          String?
+  latitude      Float?
+  longitude     Float?
+  
+  // User agent / device
+  deviceType    String?            // mobile, desktop, tablet
+  browser       String?
+  
+  // Timestamp
+  createdAt     DateTime           @default(now())
+  
+  @@index([eventType])
+  @@index([userId])
+  @@index([venueId])
+  @@index([createdAt])
+  @@index([eventType, createdAt])
+}
+
+// Nightly Analytics Summary
+enum SummaryPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+model AnalyticsSummary {
+  id            String        @id @default(cuid())
+  
+  // Summary type
+  period        SummaryPeriod
+  venueId       String?
+  
+  // Date range
+  dateStart     DateTime
+  dateEnd       DateTime
+  
+  // Revenue metrics
+  totalGMV      Float         @default(0)        // Gross Merchandise Value
+  totalBookings Int           @default(0)
+  settledAmount Float         @default(0)
+  failedAmount  Float         @default(0)
+  
+  // Engagement metrics
+  totalViews    Int           @default(0)
+  uniqueVisitors Int          @default(0)
+  totalLikes    Int           @default(0)
+  totalComments Int           @default(0)
+  
+  // Live stream metrics
+  liveSessions  Int           @default(0)
+  totalWatchTime Int          @default(0)       // in minutes
+  
+  // Promo metrics
+  promoImpressions Int        @default(0)
+  promoClicks     Int         @default(0)
+  promoConversions Int        @default(0)
+  
+  // Ad metrics
+  adImpressions  Int           @default(0)
+  adClicks      Int           @default(0)
+  adConversions Int           @default(0)
+  adSpend       Float         @default(0)
+  
+  createdAt     DateTime      @default(now())
+  
+  @@unique([period, venueId, dateStart])
+  @@index([venueId])
+  @@index([dateStart])
+}
+
+// Moderation Queue for Content Review
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  NEEDS_REVIEW
+}
+
+enum ModerationType {
+  REVIEW_RECEIPT      // Photo receipt for elite review
+  REVIEW_REPORT       // Reported review
+  PROMO_CONTENT       // Promo content review
+  USER_REPORT         // User reported content
+}
+
+model ModerationQueue {
+  id            String            @id @default(cuid())
+  type          ModerationType
+  status        ModerationStatus  @default(PENDING)
+  
+  // Content reference
+  contentType   String            // "VenueReview", "Promo", "Post", etc.
+  contentId     String
+  contentUrl    String?           // URL to image/media if applicable
+  
+  // Report reason (if reported)
+  reason        String?           @db.Text
+  reportedBy    String?
+  reportCount   Int               @default(1)
+  
+  // Moderator
+  moderatedBy   String?
+  moderatedAt   DateTime?
+  moderatorNote String?           @db.Text
+  
+  // Priority (auto-calculated based on report count)
+  priority      Int              @default(0)
+  
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  
+  @@index([status])
+  @@index([type])
+  @@index([priority])
+  @@index([contentId])
+}
+
+// Audit Log for Admin Actions
+enum AuditAction {
+  // Venue Actions
+  VENUE_CREATED
+  VENUE_UPDATED
+  VENUE_DELETED
+  VENUE_APPROVED
+  VENUE_REJECTED
+  VENUE_TIER_CHANGED
+  
+  // User Actions
+  USER_CREATED
+  USER_UPDATED
+  USER_DELETED
+  USER_ROLE_CHANGED
+  USER_SUSPENDED
+  
+  // Transaction Actions
+  TRANSACTION_CREATED
+  TRANSACTION_SETTLED
+  TRANSACTION_REFUNDED
+  TRANSACTION_CANCELLED
+  
+  // Promo Actions
+  PROMO_CREATED
+  PROMO_UPDATED
+  PROMO_DELETED
+  PROMO_EXPIRED
+  
+  // System Actions
+  SETTINGS_UPDATED
+  BACKUP_CREATED
+  MAINTENANCE_MODE
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  
+  // Action details
+  action      AuditAction
+  entityType  String      // "Venue", "User", "Transaction", "Promo", "System"
+  entityId    String?
+  
+  // Who performed the action
+  adminId     String?
+  adminEmail  String?
+  adminName   String?
+  
+  // What changed
+  oldValue    Json?       // Previous state
+  newValue    Json?       // New state
+  description String?      @db.Text
+  
+  // IP & Device
+  ipAddress   String?
+  userAgent   String?
+  
+  createdAt   DateTime    @default(now())
+  
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([adminId])
   @@index([createdAt])
 }

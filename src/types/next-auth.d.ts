@@ -7,6 +7,7 @@ declare module "next-auth" {
             role: string;
             username?: string | null;
             subscriptionStatus?: string;
+            membershipStatus?: "FREE" | "SILVER" | "GOLD" | "PLATINUM";
         } & DefaultSession["user"];
     }
 
@@ -14,5 +15,6 @@ declare module "next-auth" {
         role: string;
         username?: string | null;
         subscriptionStatus?: string;
+        membershipStatus?: "FREE" | "SILVER" | "GOLD" | "PLATINUM";
     }
 }

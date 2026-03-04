@@ -6,9 +6,13 @@
   --color-deep-black: #050505;
   --color-obsidian: #121212;
   --color-metallic-gold: #D4AF37;
+  --color-gold-neon: #D4AF37;
   --color-soft-white: #F5F5F5;
+  --color-electric-purple: #9D00FF;
+  --color-night-bg: #050505;
+  --color-dark-200: #1a1a1a;
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: Inter, var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
   --shadow-gold-glow: 0 20px 50px rgba(212, 175, 55, 0.05);
@@ -90,6 +94,12 @@
     @apply min-h-[48px] min-w-[48px];
   }
 
+  /* Glass Morphism - Global class for all cards */
+  .glass-morphism {
+    @apply bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] shadow-xl;
+    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+  }
+
   /* Glass Card */
   .glass-card {
     @apply bg-white/[0.03] backdrop-blur-2xl border border-white/10 shadow-2xl;
@@ -158,6 +168,291 @@
 
   .live-pulse-border {
     animation: live-pulse 2s infinite;
+  }
+
+  /* Neon Glow Effects */
+  .neon-gold {
+    box-shadow: 
+      0 0 5px rgba(212, 175, 55, 0.5),
+      0 0 10px rgba(212, 175, 55, 0.3),
+      0 0 20px rgba(212, 175, 55, 0.2),
+      0 0 40px rgba(212, 175, 55, 0.1);
+  }
+
+  .neon-gold-text {
+    text-shadow: 
+      0 0 5px rgba(212, 175, 55, 0.5),
+      0 0 10px rgba(212, 175, 55, 0.3),
+      0 0 20px rgba(212, 175, 55, 0.2);
+  }
+
+  .neon-pink {
+    box-shadow: 
+      0 0 5px rgba(236, 72, 153, 0.5),
+      0 0 10px rgba(236, 72, 153, 0.3),
+      0 0 20px rgba(236, 72, 153, 0.2);
+  }
+
+  .neon-cyan {
+    box-shadow: 
+      0 0 5px rgba(34, 211, 238, 0.5),
+      0 0 10px rgba(34, 211, 238, 0.3),
+      0 0 20px rgba(34, 211, 238, 0.2);
+  }
+
+  /* Gold glow shadow */
+  .shadow-gold-glow-lg {
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+  }
+
+  /* Holographic shimmer for PLATINUM badge */
+  .holographic-shimmer {
+    position: relative;
+    background: linear-gradient(
+      135deg,
+      #e5e5e5 0%,
+      #c0c0c0 25%,
+      #e8e8e8 50%,
+      #a8a8a8 75%,
+      #d0d0d0 100%
+    );
+    background-size: 200% 200%;
+    animation: holographic-move 3s ease-in-out infinite;
+  }
+
+  @keyframes holographic-move {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  .holographic-shimmer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.6),
+      transparent
+    );
+    animation: holo-shine 2s ease-in-out infinite;
+  }
+
+  @keyframes holo-shine {
+    0% {
+      left: -100%;
+    }
+    100% {
+      left: 200%;
+    }
+  }
+
+  /* VIP Card glass effect */
+  .vip-glass-card {
+    background: rgba(18, 18, 18, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    box-shadow: 
+      0 0 20px rgba(212, 175, 55, 0.2),
+      0 8px 32px rgba(0, 0, 0, 0.4),
+      inset 0 0 60px rgba(212, 175, 55, 0.03);
+  }
+
+  /* Glass shine vertical effect */
+  .glass-shine-vertical {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glass-shine-vertical::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -50%;
+    width: 200%;
+    height: 100%;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      transparent 100%
+    );
+    animation: glass-vertical-shine 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes glass-vertical-shine {
+    0%, 100% {
+      transform: translateX(-30%);
+    }
+    50% {
+      transform: translateX(30%);
+    }
+  }
+
+  /* Neon gold pulse for VIP card */
+  .neon-gold-pulse {
+    box-shadow: 
+      0 0 10px rgba(212, 175, 55, 0.4),
+      0 0 20px rgba(212, 175, 55, 0.3),
+      0 0 30px rgba(212, 175, 55, 0.2),
+      0 0 40px rgba(212, 175, 55, 0.1);
+    animation: neon-pulse-gold 3s ease-in-out infinite;
+  }
+
+  @keyframes neon-pulse-gold {
+    0%, 100% {
+      box-shadow: 
+        0 0 10px rgba(212, 175, 55, 0.4),
+        0 0 20px rgba(212, 175, 55, 0.3),
+        0 0 30px rgba(212, 175, 55, 0.2);
+    }
+    50% {
+      box-shadow: 
+        0 0 15px rgba(212, 175, 55, 0.6),
+        0 0 30px rgba(212, 175, 55, 0.4),
+        0 0 45px rgba(212, 175, 55, 0.3);
+    }
+  }
+
+  /* Holographic text effect */
+  .holographic-text {
+    background: linear-gradient(
+      45deg,
+      rgba(212, 175, 55, 1) 0%,
+      rgba(255, 255, 255, 1) 50%,
+      rgba(212, 175, 55, 1) 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+
+  @keyframes shimmer {
+    to { background-position: 200% center; }
+  }
+
+  /* Card glow active state */
+  .card-glow-active {
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4), inset 0 0 10px rgba(212, 175, 55, 0.2);
+  }
+
+  /* Locked card overlay */
+  .card-locked {
+    filter: grayscale(1) brightness(0.5);
+    pointer-events: none;
+  }
+
+  /* Floating gold particles */
+  .particle-gold {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: rgba(212, 175, 55, 0.6);
+    border-radius: 50%;
+    animation: float-particle 15s linear infinite;
+  }
+
+  @keyframes float-particle {
+    0% {
+      transform: translateY(100%) translateX(0);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-100%) translateX(50px);
+      opacity: 0;
+    }
+  }
+
+  /* Lock overlay */
+  .lock-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+    z-index: 10;
+  }
+
+  /* Upgrade button glow */
+  .btn-upgrade-glow {
+    background: linear-gradient(135deg, #D4AF37 0%, #B8960C 100%);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3);
+    animation: upgrade-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes upgrade-pulse {
+    0%, 100% {
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+    50% {
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.8), 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+  }
+}
+
+/* Component classes */
+@layer components {
+  /* Transparent neon gold button */
+  .btn-neon-gold {
+    @apply bg-transparent px-6 py-2 transition-all duration-300;
+    border: 1px solid var(--color-gold-neon);
+    color: var(--color-gold-neon);
+    box-shadow: 0 0 5px rgba(212, 175, 55, 0.3);
+  }
+  
+  .btn-neon-gold:hover {
+    @apply px-6 py-2 transition-all duration-300;
+    background: var(--color-gold-neon);
+    color: black;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.8);
+  }
+
+  /* LIVE indicator with red-gold pulse */
+  .live-indicator {
+    @apply flex items-center gap-2 text-red-500 font-bold uppercase tracking-widest text-xs;
+    text-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+  }
+  
+  /* Card variants */
+  .card-sharp {
+    @apply bg-dark-200 rounded-sm border border-white/5;
+    background: linear-gradient(180deg, rgba(26,26,26,1) 0%, rgba(18,18,18,1) 100%);
+  }
+  
+  .card-bulbous {
+    @apply bg-dark-200 rounded-3xl border border-white/5;
+    background: linear-gradient(180deg, rgba(26,26,26,1) 0%, rgba(18,18,18,1) 100%);
+  }
+  
+  /* Venue card with gold accent */
+  .card-venue {
+    @apply bg-dark-200 rounded-2xl border border-white/10 overflow-hidden;
+    background: linear-gradient(180deg, rgba(26,26,26,0.9) 0%, rgba(10,10,10,0.95) 100%);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+  
+  .card-venue:hover {
+    @apply bg-dark-200 rounded-2xl border border-white/10 overflow-hidden;
+    box-shadow: 0 8px 30px rgba(212, 175, 55, 0.15);
+    border-color: rgba(212, 175, 55, 0.3);
   }
 }
 

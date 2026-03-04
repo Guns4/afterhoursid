@@ -66,7 +66,7 @@ export function Navbar() {
                         ) : (
                             <button
                                 onClick={() => signIn('google')}
-                                className="bg-metallic-gold hover:bg-yellow-500 text-deep-black font-bold px-6 py-2 rounded-full transition-colors drop-shadow-md"
+                                className="btn-upgrade-glow px-6 py-2 rounded-full font-bold text-black transition-all hover:scale-105"
                             >
                                 Login
                             </button>
