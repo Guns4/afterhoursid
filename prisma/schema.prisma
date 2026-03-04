@@ -66,6 +66,12 @@ enum PostType {
   FEED
 }
 
+enum PostStatus {
+  ACTIVE
+  UNDER_REVIEW
+  FLAGGED
+}
+
 // User Model
 model User {
   id            String    @id @default(cuid())
@@ -74,6 +80,10 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String?
+  
+  // Soft delete
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
   
   // Custom Profile Fields
   username      String?   @unique
@@ -106,6 +116,8 @@ model User {
   sessions      Session[]
   posts         Post[]
   subscriptions Subscription[]
+  transactions  Transaction[]
+  liveComments  LiveComment[]
   
   // Database indexes for search performance
   @@index([username])
@@ -115,20 +127,42 @@ model User {
 
 // Post Model
 model Post {
-  id        String   @id @default(cuid())
+  id        String     @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   imageUrl  String
-  caption   String?  @db.Text
-  type      PostType @default(FEED)
+  caption   String?    @db.Text
+  type      PostType   @default(FEED)
+  status    PostStatus @default(ACTIVE)
+  
+  // Live Vibe Feature
+  isLive        Boolean   @default(false)    // Is this a live broadcast?
+  liveStartedAt DateTime? @default(now())   // When live started
+  
+  // Video/Live Streaming (Cloudinary)
+  videoPublicId String?   // Cloudinary public_id for video
+  videoVersion  String?   // Cloudinary version
+  videoUrl     String?   // HLS streaming URL (.m3u8)
+  thumbnailGif String?   // Auto-generated GIF preview
+  
+  // Soft delete
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
+  
+  reportCount Int       @default(0)
   
   // Metadata
-  views     Int      @default(0)
-  createdAt DateTime @default(now())
+  views     Int        @default(0)
+  createdAt DateTime   @default(now())
   expiresAt DateTime? // Optional for STORY type - stories typically expire after 24 hours
   
+  // Live Session Relation
+  liveSession LiveSession?
+  
   @@index([userId])
+  @@index([status])
+  @@index([isLive])
 }
 
 // Subscription Model
@@ -147,5 +181,119 @@ model Subscription {
   
   createdAt DateTime @default(now())
   
+  // Relations
+  transactions Transaction[]
+  
   @@index([userId])
+}
+
+// Lead Tracking Model - Track WhatsApp clicks for analytics
+model LeadClick {
+  id          String   @id @default(cuid())
+  userId      String?  // Optional - can be anonymous
+  venueId     String   // The venue owner being contacted
+  venueUserId String   // Reference to the venue owner
+  source      String   @default("profile") // "profile", "feed", "explore"
+  createdAt   DateTime @default(now())
+  
+  // Store user click data
+  clickData   Json?    // Store browser/device info if needed
+  
+  @@index([venueUserId])
+  @@index([createdAt])
+  @@index([userId])
+}
+
+// Transaction Model - Track all payment transactions
+enum TransactionStatus {
+  PENDING
+  SETTLEMENT
+  CAPTURE
+  DENIED
+  EXPIRED
+  CANCELLED
+}
+
+model Transaction {
+  id            String            @id @default(cuid())
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Subscription reference (optional - can have transaction without subscription for one-time payments)
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  
+  // Midtrans/Xendit details
+  orderId       String            @unique  // Midtrans order_id
+  externalId    String?           // Payment gateway transaction ID
+  amount        Float             // Amount in IDR
+  paymentMethod String?           // credit_card, gopay, bank_transfer, etc
+  paymentType   String?
+  
+  // Status tracking
+  status        TransactionStatus @default(PENDING)
+  
+  // Metadata
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([orderId])
+}
+
+// Live Streaming Models
+model LiveSession {
+  id            String   @id @default(cuid())
+  postId        String   @unique // One live session per post
+  post          Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  
+  // Stream info
+  streamKey     String?  // Secret stream key for RTMP ingestion
+  isActive     Boolean  @default(false)
+  startedAt     DateTime?
+  endedAt       DateTime?
+  
+  // Viewer tracking
+  viewerCount   Int      @default(0)
+  likeCount     Int      @default(0)
+  
+  // Moderation
+  isModerated   Boolean  @default(true) // Enable comment moderation by default
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  comments      LiveComment[]
+  
+  @@index([postId])
+  @@index([isActive])
+}
+
+model LiveComment {
+  id          String      @id @default(cuid())
+  sessionId   String
+  session     LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  content     String      @db.Text
+  
+  // Moderation status
+  isHidden    Boolean     @default(false) // Hidden by owner/moderator
+  isDeleted   Boolean     @default(false)
+  hiddenBy    String?     // User ID who hid this comment
+  
+  // Likes on comments
+  likeCount   Int         @default(0)
+  
+  createdAt   DateTime    @default(now())
+  
+  // Indexes
+  @@index([sessionId])
+  @@index([userId])
+  @@index([createdAt])
 }

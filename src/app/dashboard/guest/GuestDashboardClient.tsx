@@ -123,8 +123,12 @@ export default function GuestDashboardClient({ user }: GuestDashboardClientProps
                     </div>
 
                     {/* Badge Status Langganan */}
-                    <div className={`px-4 py-2 rounded-full border ${user.subscriptionStatus === 'FREE' ? 'border-gray-700 bg-gray-900/50' : 'border-metallic-gold bg-metallic-gold/10'} backdrop-blur-md`}>
-                        <span className={`text-xs font-bold uppercase tracking-widest ${user.subscriptionStatus === 'FREE' ? 'text-gray-400' : 'text-metallic-gold'}`}>
+                    <div className={`px-4 py-2 rounded-full border ${user.subscriptionStatus === 'FREE' ? 'border-gray-700 bg-gray-900/50' : 'border-metallic-gold bg-metallic-gold/10'} backdrop-blur-md relative overflow-hidden`}>
+                        {/* Gold shimmer effect for premium users */}
+                        {user.subscriptionStatus !== 'FREE' && (
+                            <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-amber-200/20 to-transparent animate-[shimmer_3s_infinite]" />
+                        )}
+                        <span className={`relative z-10 text-xs font-bold uppercase tracking-widest ${user.subscriptionStatus === 'FREE' ? 'text-gray-400' : 'text-metallic-gold'}`}>
                             {user.subscriptionStatus === 'FREE' ? 'Free Member' : `${user.subscriptionStatus} Member`}
                         </span>
                     </div>

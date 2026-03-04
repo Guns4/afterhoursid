@@ -1,8 +1,10 @@
 "use client";
 
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { Heart, MessageCircle, Share2, MapPin, Sparkles } from "lucide-react";
+import { Heart, MessageCircle, Share2, MapPin, Sparkles, Flag } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { reportPost } from "@/lib/actions/moderation-actions";
+import { useState } from "react";
 
 // Gold-themed fallback avatar
 const FALLBACK_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect fill='%23121212' width='100' height='100'/%3E%3Ccircle fill='%23D4AF37' cx='50' cy='40' r='20' opacity='0.2'/%3E%3Ccircle fill='%23D4AF37' cx='50' cy='85' r='12' opacity='0.15'/%3E%3C/svg%3E";
@@ -108,6 +110,20 @@ export function PostCard({ post }: PostCardProps) {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Report Button */}
+                        <button
+                            onClick={async () => {
+                                const result = await reportPost(post.id);
+                                if (result.success) {
+                                    alert('Laporan terkirim. Terima kasih atas laporan Anda!');
+                                }
+                            }}
+                            className="p-2 rounded-full bg-black/50 text-gray-400 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                            title="Laporkan konten ini"
+                        >
+                            <Flag className="h-4 w-4" />
+                        </button>
                     </div>
 
                     {/* Bottom Info & CTA */}

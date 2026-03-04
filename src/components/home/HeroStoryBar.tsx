@@ -58,7 +58,7 @@ export function HeroStoryBar({ onStoryClick }: { onStoryClick?: (index: number) 
                             className={cn(
                                 "relative w-[60px] h-[60px] rounded-full p-[2px] shadow-lg",
                                 story.isLive 
-                                    ? "bg-gradient-to-tr from-metallic-gold via-yellow-400 to-metallic-gold animate-pulse" 
+                                    ? "bg-gradient-to-tr from-red-600 via-metallic-gold to-red-600 live-pulse-border" 
                                     : "bg-gradient-to-tr from-gray-600 via-gray-500 to-gray-600"
                             )}
                         >
@@ -71,8 +71,8 @@ export function HeroStoryBar({ onStoryClick }: { onStoryClick?: (index: number) 
                                 />
                             </div>
                             {story.isLive && (
-                                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-red-600 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border border-deep-black">
-                                    Live
+                                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-red-600 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border border-deep-black animate-pulse">
+                                    🔴 Live
                                 </div>
                             )}
                         </div>

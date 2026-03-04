@@ -27,6 +27,22 @@ const optionalEnvVars = [
   "GITHUB_SECRET",
   // Analytics
   "ANALYTICS_WRITE_KEY",
+  // Email & Cron
+  "RESEND_API_KEY",
+  "CRON_SECRET",
+  // Admin email for reports
+  "ADMIN_EMAIL",
+] as const;
+
+// Supabase / Pusher for real-time live streaming
+const realtimeEnvVars = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "SUPABASE_SERVICE_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "PUSHER_APP_ID",
+  "PUSHER_KEY",
+  "PUSHER_SECRET",
+  "NEXT_PUBLIC_PUSHER_CLUSTER",
 ] as const;
 
 type RequiredEnvVar = (typeof requiredEnvVars)[number];

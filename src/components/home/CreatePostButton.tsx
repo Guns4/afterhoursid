@@ -1,23 +1,70 @@
 "use client";
 
 import { useState } from "react";
-import { PlusCircle, Info, Image as ImageIcon, Film, Loader2 } from "lucide-react";
+import { PlusCircle, Info, Image as ImageIcon, Film, Loader2, Radio } from "lucide-react";
 import { UpsellModal } from "@/components/ui/UpsellModal";
 import { signIn } from "next-auth/react";
-import { uploadPost, PostType } from "@/app/actions/upload";
+import { uploadPost, stopLiveBroadcast, PostType } from "@/app/actions/upload";
 
 interface CreatePostButtonProps {
     isLoggedIn: boolean;
     canPost: boolean;
     remainingPosts: number;
     tier: string;
+    userRole?: string; // NEW: For Go Live button visibility
 }
 
-export function CreatePostButton({ isLoggedIn, canPost, remainingPosts, tier }: CreatePostButtonProps) {
+export function CreatePostButton({ isLoggedIn, canPost, remainingPosts, tier, userRole }: CreatePostButtonProps) {
     const [isUpsellOpen, setIsUpsellOpen] = useState(false);
     const [showOptions, setShowOptions] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+    // Check if user can go live (OWNER or MARKETING only)
+    const canGoLive = userRole === "OWNER" || userRole === "MARKETING";
+
+    const handleGoLive = async () => {
+        if (!isLoggedIn) {
+            signIn("google");
+            return;
+        }
+
+        if (!canGoLive) {
+            setErrorMsg("Hanya Owner dan Marketing yang dapat melakukan Live Broadcast.");
+            setIsUpsellOpen(true);
+            return;
+        }
+
+        setLoading(true);
+        setErrorMsg(null);
+
+        // Start live broadcast with a placeholder image
+        const result = await uploadPost({
+            type: PostType.STORY,
+            caption: "🔴 LIVE BROADCAST - Sedang Suasana Malam Ini",
+            imageUrl: "https://images.unsplash.com/photo-1514525253361-b83f85907339?q=80&w=1000&auto=format&fit=crop",
+            isLive: true
+        });
+
+        setLoading(false);
+
+        if (!result.success) {
+            if (result.message.includes("sudah sedang Live")) {
+                // If already live, show option to stop
+                if (confirm("Anda sedang Live. Apakah ingin menghentikan broadcast?")) {
+                    await stopLiveBroadcast();
+                }
+            } else if (result.message.includes("Owner") || result.message.includes("Marketing")) {
+                setErrorMsg(result.message);
+                setIsUpsellOpen(true);
+            } else {
+                alert(result.message);
+            }
+        } else {
+            alert("🎉 Anda sedang LIVE! broadcast dimulai.");
+            setShowOptions(false);
+        }
+    };
 
     const handleAction = async (type: PostType) => {
         if (!isLoggedIn) {
@@ -62,6 +109,26 @@ export function CreatePostButton({ isLoggedIn, canPost, remainingPosts, tier }: 
                             {remainingPosts} free posts left
                         </div>
                     )}
+                    
+                    {/* Go Live Button - Only for OWNER/MARKETING */}
+                    {canGoLive && (
+                        <button
+                            onClick={handleGoLive}
+                            disabled={loading}
+                            aria-label={loading ? "Starting live" : "Go Live"}
+                            className="bg-red-600 hover:bg-red-700 border border-red-500 text-white px-4 py-2 rounded-xl transition-all duration-300 flex items-center gap-2 shadow-lg shadow-red-900/30 animate-pulse"
+                        >
+                            {loading ? (
+                                <Loader2 className="h-5 w-5 animate-spin" />
+                            ) : (
+                                <Radio className="h-5 w-5" />
+                            )}
+                            <span className="font-semibold text-sm">
+                                {loading ? "Starting..." : "Go Live"}
+                            </span>
+                        </button>
+                    )}
+                    
                     <button
                         onClick={() => setShowOptions(!showOptions)}
                         disabled={loading}

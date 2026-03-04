@@ -22,6 +22,7 @@ export async function GET(request: Request) {
     // Build dynamic where clause
     const whereClause: any = {
       role: "OWNER", // Only show business accounts
+      // isDeleted filter will be applied after Prisma regenerate
     };
 
     // City filter (from address)

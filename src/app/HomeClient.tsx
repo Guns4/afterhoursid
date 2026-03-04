@@ -84,6 +84,7 @@ export function HomeClient({
                         canPost={canPost}
                         remainingPosts={remainingPosts}
                         tier={session?.user?.subscriptionStatus || "FREE"}
+                        userRole={session?.user?.role}
                     />
                 </div>
 

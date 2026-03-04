@@ -24,6 +24,7 @@ export async function uploadPost(formData: {
     caption: string; 
     imageUrl: string;
     file?: File; // Optional file for direct upload
+    isLive?: boolean; // NEW: Live broadcast flag
 }) {
     const session = await auth();
 
@@ -34,7 +35,7 @@ export async function uploadPost(formData: {
         };
     }
 
-    const { type, caption, imageUrl } = formData;
+    const { type, caption, imageUrl, isLive } = formData;
 
     // Fetch user with posts to check limits
     const user = await prisma.user.findUnique({
@@ -47,6 +48,35 @@ export async function uploadPost(formData: {
             success: false, 
             message: "User tidak ditemukan." 
         };
+    }
+
+    // ============================================
+    // LIVE VIBE: Check if user can go live
+    // ============================================
+    if (isLive) {
+        // Only OWNER and MARKETING can go live
+        if (user.role !== "OWNER" && user.role !== "MARKETING") {
+            return { 
+                success: false, 
+                message: "Hanya Owner dan Marketing yang dapat melakukan Live Broadcast." 
+            };
+        }
+        
+        // Check if already live (one live at a time)
+        const existingLive = await prisma.post.findFirst({
+            where: { 
+                userId: user.id, 
+                isLive: true,
+                status: "ACTIVE"
+            }
+        });
+        
+        if (existingLive) {
+            return { 
+                success: false, 
+                message: "Anda sudah sedang Live. Harap berhenti live terlebih dahulu." 
+            };
+        }
     }
 
     // ============================================
@@ -131,6 +161,13 @@ export async function uploadPost(formData: {
         }
 
         // Prepare transaction operations with proper typing
+        // Auto-expire: Live posts expire in 2 hours, Stories in 24 hours
+        const liveExpiresAt = isLive 
+            ? new Date(Date.now() + 2 * 60 * 60 * 1000)  // 2 hours from now
+            : type === "STORY" 
+                ? new Date(Date.now() + 24 * 60 * 60 * 1000)  // 24 hours for stories
+                : null;  // No expiry for feed posts
+
         const operations: Prisma.PrismaPromise<any>[] = [
             prisma.post.create({
                 data: {
@@ -138,6 +175,9 @@ export async function uploadPost(formData: {
                     type,
                     caption,
                     imageUrl: finalImageUrl,
+                    isLive: isLive || false,
+                    liveStartedAt: isLive ? new Date() : null,
+                    expiresAt: liveExpiresAt,
                 }
             })
         ];
@@ -351,4 +391,268 @@ export async function getUploadQuota() {
             remaining: isFree ? Math.max(0, 3 - feedPostCount) : "unlimited",
         }
     };
+}
+
+/**
+ * Stop Live Broadcast
+ * Only the owner of the live post can stop it
+ */
+export async function stopLiveBroadcast() {
+    const session = await auth();
+
+    if (!session?.user?.id) {
+        return { 
+            success: false, 
+            message: "Anda harus login terlebih dahulu." 
+        };
+    }
+
+    // Find the active live post for this user
+    const livePost = await prisma.post.findFirst({
+        where: { 
+            userId: session.user.id, 
+            isLive: true,
+            status: "ACTIVE"
+        }
+    });
+
+    if (!livePost) {
+        return { 
+            success: false, 
+            message: "Tidak ada live broadcast yang aktif." 
+        };
+    }
+
+    // Update the post to mark it as not live
+    await prisma.post.update({
+        where: { id: livePost.id },
+        data: {
+            isLive: false,
+            // Convert to regular story (keep for 24 hours from original start)
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+        }
+    });
+
+    // Revalidate paths
+    revalidatePath("/");
+    revalidatePath("/explore");
+
+    return { 
+        success: true, 
+        message: "Live broadcast telah dihentikan." 
+    };
+}
+
+/**
+ * Upload Live Video to Cloudinary with HLS Streaming
+ * 
+ * Features:
+ * - Adaptive bitrate streaming (HLS)
+ * - Auto-generated GIF preview
+ * - HD quality preset
+ */
+async function uploadLiveVideoToCloudinary(file: File): Promise<{
+    videoUrl: string;
+    publicId: string;
+    version: string;
+    thumbnailGif: string;
+}> {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (!cloudName || !apiKey || !apiSecret) {
+        throw new Error("Cloudinary configuration missing");
+    }
+
+    // Validate file size (max 500MB for video)
+    const maxSize = 500 * 1024 * 1024; // 500MB
+    if (file.size > maxSize) {
+        throw new Error("File too large - maximum size is 500MB for live video");
+    }
+
+    // Validate file type
+    const allowedTypes = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
+    if (!allowedTypes.includes(file.type)) {
+        throw new Error("Tipe file video tidak didukung. Gunakan MP4, WebM, atau MOV.");
+    }
+
+    // Import Cloudinary
+    const { v2: cloudinary } = await import("cloudinary").catch(() => {
+        throw new Error("Cloudinary SDK not available");
+    });
+
+    // Configure Cloudinary
+    cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+    });
+
+    // Convert file to base64
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    const base64 = buffer.toString("base64");
+    const dataUri = `data:${file.type};base64,${base64}`;
+
+    // Upload with HLS streaming and GIF preview
+    return new Promise((resolve, reject) => {
+        cloudinary.uploader.upload(
+            dataUri,
+            {
+                resource_type: "video",
+                folder: "afternightid/live",
+                // HLS Adaptive Bitrate Streaming
+                eager: [
+                    {
+                        streaming_profile: "hd",
+                        format: "m3u8",
+                        resource_type: "video"
+                    }
+                ],
+                // Auto-generate animated GIF preview
+                eager_async: true,
+                // Video transformations
+                transformation: [
+                    {
+                        quality: "auto",
+                        fetch_format: "auto"
+                    }
+                ]
+            },
+            (error: any, result: any) => {
+                if (error) {
+                    console.error("Cloudinary upload error:", error);
+                    reject(new Error("Failed to upload video to Cloudinary"));
+                    return;
+                }
+
+                // Extract video info
+                const publicId = result.public_id;
+                const version = result.version;
+
+                // Generate HLS URL (m3u8)
+                const videoUrl = cloudinary.url(publicId, {
+                    resource_type: "video",
+                    format: "m3u8",
+                    streaming_profile: "hd"
+                });
+
+                // Generate GIF preview URL
+                const thumbnailGif = cloudinary.url(publicId, {
+                    resource_type: "video",
+                    format: "gif",
+                    transformation: [
+                        { width: 300, height: 400, crop: "fill" },
+                        { start_offset: "0", end_offset: "3" }, // First 3 seconds
+                        { fetch_format: "auto", quality: "auto" }
+                    ]
+                });
+
+                resolve({
+                    videoUrl,
+                    publicId,
+                    version,
+                    thumbnailGif
+                });
+            }
+        );
+    });
+}
+
+/**
+ * Upload Live Video Post
+ * Server action for OWNER/MARKETING to upload live video
+ */
+export async function uploadLiveVideo(formData: {
+    caption: string;
+    videoFile: File;
+}) {
+    const session = await auth();
+
+    if (!session?.user?.id) {
+        return { 
+            success: false, 
+            message: "Anda harus login terlebih dahulu." 
+        };
+    }
+
+    // Get user
+    const user = await prisma.user.findUnique({
+        where: { id: session.user.id }
+    });
+
+    if (!user) {
+        return { 
+            success: false, 
+            message: "User tidak ditemukan." 
+        };
+    }
+
+    // ============================================
+    // SECURITY: Role check
+    // ============================================
+    if (user.role !== "OWNER" && user.role !== "MARKETING") {
+        return { 
+            success: false, 
+            message: "Unauthorized: Hanya Owner dan Marketing yang dapat mengunggah video live." 
+        };
+    }
+
+    // Check if already live
+    const existingLive = await prisma.post.findFirst({
+        where: { 
+            userId: user.id, 
+            isLive: true,
+            status: "ACTIVE"
+        }
+    });
+    
+    if (existingLive) {
+        return { 
+            success: false, 
+            message: "Anda sudah sedang Live. Harap berhenti live terlebih dahulu." 
+        };
+    }
+
+    try {
+        // Upload video to Cloudinary
+        const videoData = await uploadLiveVideoToCloudinary(formData.videoFile);
+
+        // Calculate expiry (2 hours from now)
+        const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+
+        // Create post with video data
+        await prisma.post.create({
+            data: {
+                userId: user.id,
+                type: "STORY", // Live is treated as a story
+                caption: formData.caption,
+                imageUrl: videoData.thumbnailGif, // Use GIF as thumbnail
+                isLive: true,
+                liveStartedAt: new Date(),
+                expiresAt,
+                // Video fields
+                videoPublicId: videoData.publicId,
+                videoVersion: videoData.version,
+                videoUrl: videoData.videoUrl,
+                thumbnailGif: videoData.thumbnailGif,
+            }
+        });
+
+        // Revalidate
+        revalidatePath("/");
+        revalidatePath("/explore");
+
+        return { 
+            success: true, 
+            message: "🎬 Live video berhasil diunggah dan siap disiarkan!" 
+        };
+    } catch (error) {
+        console.error("Live video upload error:", error);
+        return { 
+            success: false, 
+            message: error instanceof Error ? error.message : "Gagal mengunggah video live." 
+        };
+    }
 }

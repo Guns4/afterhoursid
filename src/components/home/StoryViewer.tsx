@@ -139,8 +139,9 @@ export function StoryViewer({ stories, initialIndex = 0, onClose }: StoryViewerP
                             <span className="text-base font-black text-soft-white tracking-tight flex items-center gap-2">
                                 {currentStory.user.username}
                                 {isLiveNow(currentStory.createdAt) && (
-                                    <span className="bg-red-600 px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-tighter shadow-lg animate-pulse">
-                                        Live
+                                    <span className="relative bg-gradient-to-r from-amber-400 to-yellow-500 px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-tighter shadow-lg animate-pulse overflow-hidden">
+                                        <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_1.5s_infinite]" />
+                                        <span className="relative z-10 text-black">LIVE</span>
                                     </span>
                                 )}
                             </span>

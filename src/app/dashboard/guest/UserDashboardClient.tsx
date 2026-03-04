@@ -61,8 +61,9 @@ export default function UserDashboardClient({ user }: UserDashboardClientProps) 
                                 {user.name?.split(' ')[0]} <span className="text-luxury-gradient">Exclusive</span>
                             </h1>
                             {user.subscriptionStatus !== "FREE" && (
-                                <span className="p-1 px-3 bg-metallic-gold/10 border border-metallic-gold/30 rounded-full text-[10px] font-black text-metallic-gold uppercase tracking-widest animate-pulse">
-                                    {user.subscriptionStatus} Member
+                                <span className="p-1 px-3 bg-metallic-gold/10 border border-metallic-gold/30 rounded-full text-[10px] font-black text-metallic-gold uppercase tracking-widest relative overflow-hidden">
+                                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-amber-200/20 to-transparent animate-[shimmer_3s_infinite]" />
+                                    <span className="relative z-10">{user.subscriptionStatus} Member</span>
                                 </span>
                             )}
                         </div>

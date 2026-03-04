@@ -136,3 +136,36 @@ export interface ISearchFilters {
     city: string;
     category: string;
 }
+
+// Live Streaming Types
+export type UserRole = "USER" | "MARKETING" | "OWNER" | "ADMIN";
+
+export interface ILiveComment {
+    id: string;
+    sessionId: string;
+    userId: string;
+    userName: string | null;
+    userImage: string | undefined;
+    userRole: UserRole;
+    content: string;
+    isHidden: boolean;
+    isDeleted: boolean;
+    likeCount: number;
+    createdAt: Date;
+}
+
+export interface ILiveSession {
+    id: string;
+    postId: string;
+    isActive: boolean;
+    viewerCount: number;
+    likeCount: number;
+    isModerated: boolean;
+    startedAt: Date | null;
+}
+
+export interface ILiveMessage {
+    type: 'comment' | 'like' | 'viewer_join' | 'viewer_leave' | 'moderation';
+    data: ILiveComment | { sessionId: string; viewerCount: number } | { commentId: string; action: 'hide' | 'delete' };
+    timestamp: number;
+}
