@@ -1,34 +1,41 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Instagram, Twitter, Facebook } from "lucide-react";
 
 export function Footer() {
     return (
-        <footer className="w-full bg-[#121212] border-t border-white/5 mt-auto">
+        <footer className="w-full bg-dark border-t border-gray-200 mt-auto">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                     {/* Logo & Copyright */}
                     <div className="flex flex-col items-center md:items-start gap-2">
-                        <Link href="/" className="text-xl font-bold tracking-tighter text-metallic-gold">
-                            AfterNightID
+                        <Link href="/" className="flex items-center">
+                            <Image 
+                                src="/logo.png" 
+                                alt="AfterhoursID Logo" 
+                                width={140} 
+                                height={35}
+                                className="h-8 w-auto"
+                            />
                         </Link>
                         <p className="text-xs text-gray-500">
-                            © {new Date().getFullYear()} AfterNightID. All rights reserved.
+                            © {new Date().getFullYear()} AfterhoursID. All rights reserved.
                         </p>
                     </div>
 
                     {/* Links */}
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-4">
                         <Link 
                             href="/terms" 
-                            className="text-sm text-gray-400 hover:text-metallic-gold transition-colors"
+                            className="text-sm text-gray-400 hover:text-metallic-gold transition-colors px-3 py-2 min-h-[48px] flex items-center"
                         >
                             Terms of Service
                         </Link>
                         <Link 
                             href="/privacy" 
-                            className="text-sm text-gray-400 hover:text-metallic-gold transition-colors"
+                            className="text-sm text-gray-400 hover:text-metallic-gold transition-colors px-3 py-2 min-h-[48px] flex items-center"
                         >
                             Privacy Policy
                         </Link>

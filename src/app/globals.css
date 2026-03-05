@@ -11,6 +11,18 @@
   --color-electric-purple: #9D00FF;
   --color-night-bg: #050505;
   --color-dark-200: #1a1a1a;
+  
+  /* Golden Night UI Theme */
+  --color-bg-deep: #0A0A0A;
+  --color-card-deep: #1A1A1A;
+  --color-text-light: #FEFDFB;
+  --color-crimson-red: #E12E3F;
+  
+  /* Light Mode Theme */
+  --color-light-bg: #E2E4E6;
+  --color-light-surface: #FFFFFF;
+  --color-dark-text: #000000;
+  --color-gray-text: #4B5563;
 
   --font-sans: Inter, var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -19,8 +31,8 @@
 }
 
 :root {
-  --background: #050505;
-  --foreground: #F5F5F5;
+  --background: #E2E4E6;
+  --foreground: #000000;
 }
 
 @layer base {
@@ -333,6 +345,7 @@
     );
     background-size: 200% auto;
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     animation: shimmer 3s linear infinite;
   }

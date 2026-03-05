@@ -103,7 +103,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } catch (error) {
     console.error('[Venue Detail] Error generating metadata:', error);
     return {
-      title: 'Venue | AfterNightID',
+      title: 'Venue | AfterhoursID',
     };
   }
 }

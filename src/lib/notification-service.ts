@@ -26,7 +26,7 @@ export async function createNotification(params: CreateNotificationParams) {
       type,
       title,
       message,
-      data: data || undefined,
+      data: data as any || undefined,
       referenceId: referenceId || undefined,
       referenceType: referenceType || undefined,
     },
@@ -46,7 +46,7 @@ export async function createBulkNotifications(
     type: n.type,
     title: n.title,
     message: n.message,
-    data: n.data || undefined,
+    data: n.data as any || undefined,
     referenceId: n.referenceId || undefined,
     referenceType: n.referenceType || undefined,
   }));
@@ -172,6 +172,6 @@ export async function notifySystem(
     type: "SYSTEM",
     title,
     message,
-    data: data || undefined,
+    data: data as any || undefined,
   });
 }

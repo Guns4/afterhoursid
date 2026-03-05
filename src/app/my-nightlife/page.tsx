@@ -10,7 +10,7 @@ import prisma from "@/lib/prisma";
 import MyNightlifeClient from "./MyNightlifeClient";
 
 export const metadata: Metadata = {
-  title: "My Nightlife | AfterNightID",
+  title: "My Nightlife | AfterhoursID",
   description: "Riwayat kunjungan dan reservasi venue Anda",
 };
 

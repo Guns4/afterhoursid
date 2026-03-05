@@ -40,7 +40,7 @@ export function PlaceCard({ place }: PlaceCardProps) {
     };
 
     return (
-        <div className="bg-obsidian rounded-2xl overflow-hidden border border-[#222] hover:border-metallic-gold/50 transition-all group shadow-lg">
+        <div className="bg-card-deep rounded-2xl overflow-hidden border border-white/10 hover:border-gold-neon/50 transition-all group shadow-lg hover:shadow-xl">
             {/* Image container */}
             <div className="relative h-64 w-full overflow-hidden">
                 <img
@@ -49,15 +49,15 @@ export function PlaceCard({ place }: PlaceCardProps) {
                     onError={handleImageError}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-deep-black via-transparent to-transparent opacity-90" />
+                <div className="absolute inset-0 bg-gradient-to-t from-bg-deep via-transparent to-transparent opacity-90" />
 
                 {/* Top Badges */}
                 <div className="absolute top-4 left-4 flex gap-2">
-                    <div className="bg-black/60 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-soft-white border border-white/10">
+                    <div className="bg-black/60 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-text-light border border-white/10">
                         {place.category}
                     </div>
                     {place.isLiveNow && (
-                        <div className="bg-red-600/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-white border border-red-500/50 flex items-center gap-1 animate-pulse">
+                        <div className="bg-crimson-red/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-white border border-white/20 flex items-center gap-1 animate-pulse">
                             <span className="w-1.5 h-1.5 rounded-full bg-white" /> Live
                         </div>
                     )}
@@ -68,7 +68,7 @@ export function PlaceCard({ place }: PlaceCardProps) {
             <div className="p-5">
                 <div className="flex justify-between items-start mb-2">
                     <div>
-                        <h3 className="text-xl font-bold text-soft-white flex items-center gap-2">
+                        <h3 className="text-xl font-bold text-text-light flex items-center gap-2">
                             {place.name}
                             {place.isVerified && (
                                 <CheckCircle className={cn("h-5 w-5", getBadgeColor())} />
@@ -79,15 +79,15 @@ export function PlaceCard({ place }: PlaceCardProps) {
                             {place.distance}
                         </div>
                     </div>
-                    <div className="flex items-center bg-[#1a1a1a] px-2 py-1 rounded-lg border border-[#333]">
-                        <Star className="h-4 w-4 text-metallic-gold mr-1 fill-metallic-gold" />
-                        <span className="font-bold text-white text-sm">{place.rating}</span>
+                    <div className="flex items-center bg-card-deep px-2 py-1 rounded-lg border border-white/10">
+                        <Star className="h-4 w-4 text-gold-neon mr-1 fill-gold-neon" />
+                        <span className="font-bold text-text-light text-sm">{place.rating}</span>
                         <span className="text-xs text-gray-500 ml-1">({place.reviews})</span>
                     </div>
                 </div>
 
                 {/* Action Button */}
-                <button className="mt-4 w-full bg-gradient-to-r from-metallic-gold to-yellow-600 hover:from-yellow-500 hover:to-metallic-gold text-deep-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all transform active:scale-[0.98]">
+                <button className="mt-4 w-full bg-gold-neon hover:bg-gold-neon/90 text-bg-deep font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all transform active:scale-[0.98]">
                     <MessageCircle className="h-5 w-5" />
                     Book via WhatsApp
                 </button>

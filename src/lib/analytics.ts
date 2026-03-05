@@ -19,7 +19,14 @@ declare global {
       config?: Record<string, any>
     ) => void;
     dataLayer: any[];
-    fbq: (command: string, eventName: string, params?: Record<string, any>) => void;
+    fbq: {
+      (command: string, eventName: string, params?: Record<string, any>): void;
+      queue: any[];
+      loaded: boolean;
+      version: string;
+      autoPageView: boolean;
+      callMethod?: (...args: any[]) => void;
+    };
   }
 }
 
@@ -57,11 +64,12 @@ export function initFBPixel() {
   if (typeof window === "undefined" || !FB_PIXEL_ID) return;
 
   // Initialize fbq
-  window.fbq = window.fbq || function () {
-    if (window.fbq.callMethod) {
-      window.fbq.callMethod.apply(window.fbq, arguments);
+  const fbq = window.fbq as any;
+  window.fbq = fbq || function () {
+    if (fbq && fbq.callMethod) {
+      fbq.callMethod.apply(fbq, arguments);
     } else {
-      window.fbq.queue.push(arguments);
+      fbq.queue.push(arguments);
     }
   };
 

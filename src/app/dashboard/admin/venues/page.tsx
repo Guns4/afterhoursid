@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma';
 import AdminVenuesClient from './AdminVenuesClient';
 
 export const metadata: Metadata = {
-  title: 'Venue Management | AfterNightID Admin',
+  title: 'Venue Management | AfterhoursID Admin',
   description: 'Manage venue approvals and tier upgrades',
 };
 

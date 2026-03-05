@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import OwnerScannerClient from './OwnerScannerClient';
 
 export const metadata: Metadata = {
-  title: 'QR Scanner | AfterNightID Owner',
+  title: 'QR Scanner | AfterhoursID Owner',
   description: 'Scan member QR codes for check-in',
 };
 

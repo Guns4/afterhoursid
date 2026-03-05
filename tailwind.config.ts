@@ -13,6 +13,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Golden Night UI Theme - Light Mode
+        'bg-deep': '#0A0A0A',
+        'card-deep': '#1A1A1A',
+        'gold-neon': '#D4AF37',
+        'text-light': '#FEFDFB',
+        'crimson-red': '#E12E3F',
+        
+        // Light Mode Colors
+        'light-bg': '#E2E4E6',
+        'light-surface': '#FFFFFF',
+        'dark-text': '#000000',
+        'gray-text': '#4B5563',
+        
         // Dark backgrounds
         dark: {
           bg: '#050505',

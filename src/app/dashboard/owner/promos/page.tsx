@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import OwnerPromosClient from './OwnerPromosClient';
 
 export const metadata: Metadata = {
-  title: 'Ads & Promos | AfterNightID Owner',
+  title: 'Ads & Promos | AfterhoursID Owner',
   description: 'Manage your advertising packages and promotions',
 };
 

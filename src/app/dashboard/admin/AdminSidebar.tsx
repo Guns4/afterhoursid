@@ -92,7 +92,7 @@ export function AdminSidebar() {
                 <div className="w-8 h-8 bg-gradient-to-br from-amber-400 to-yellow-600 rounded-lg flex items-center justify-center">
                   <span className="text-black font-bold text-sm">AN</span>
                 </div>
-                <span className="font-bold text-white">AfterNightID</span>
+                <span className="font-bold text-white">AfterhoursID</span>
               </motion.div>
             )}
           </AnimatePresence>

@@ -17,8 +17,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AfterNightID",
+  title: "AfterhoursID",
   description: "Exclusive nightlife and premium experiences directory.",
+  icons: {
+    icon: "/favicon-afterhoursid.png",
+    apple: "/favicon-afterhoursid.png",
+  },
 };
 
 export default function RootLayout({
@@ -29,7 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-deep-black text-soft-white`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-light-bg text-dark-text`}
       >
         <AuthProvider>
           <Toaster />

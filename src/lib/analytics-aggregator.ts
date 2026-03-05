@@ -158,7 +158,7 @@ async function aggregateGlobalDailyStats(
     where: {
       period_venueId_dateStart: {
         period: "DAILY",
-        venueId: null,
+        venueId: null as unknown as string,
         dateStart: dayStart,
       },
     },
@@ -213,7 +213,7 @@ export async function logAnalyticsEvent(params: {
       adPackageId: params.adPackageId,
       transactionId: params.transactionId,
       postId: params.postId,
-      data: params.data,
+      data: params.data as any,
       country: params.country,
       city: params.city,
       latitude: params.latitude,
